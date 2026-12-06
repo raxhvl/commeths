@@ -19,6 +19,7 @@
       "Erigon": "erigontech/erigon",
       "Reth": "paradigmxyz/reth"
     }
-  }
+  },
+  "security": "\\b(bug)?fix(e[sd])?\\b"
 }
 

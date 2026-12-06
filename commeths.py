@@ -14,9 +14,13 @@ config.json:
   recent    merged PRs listed per repo (default 3)
   quarters  quarters shown, current one included (default 4)
   since     optional "YYYY-MM-DD"; nothing before it is counted, open PRs included
+  security  optional regex; a PR whose title matches it (e.g. "fix") files under Security, whatever its repo
+  posts     optional file of contributions GitHub can't see (default posts.json): a list of
+            {"date": "YYYY-MM-DD", "topic": ..., "title": ..., "url": ...}. A post whose topic is a
+            section merges into it; any other topic gets its own section
 """
 
-import datetime as dt, hashlib, json, random, os, sys, time, urllib.parse, urllib.request
+import datetime as dt, hashlib, json, math, random, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(ROOT, "assets")
@@ -613,6 +617,69 @@ def heading_svg(label, count, index, colour):
     )
 
 
+def radar_svg(shares, colours):
+    """Most contributed topics, drawn like GitHub's activity overview: one axis per topic, a filled
+    shape whose corners sit at each topic's share of the window, and the share beside each label."""
+    W, H, cx, cy, R = 1100, 400, 550, 212, 120
+    n = len(shares)
+    ang = lambda i: math.radians(-90 + 360 * i / n)  # first topic straight up, then clockwise
+    pt = lambda i, r: (cx + r * math.cos(ang(i)), cy + r * math.sin(ang(i)))
+    top = max(shares.values()) or 1
+    body = [f'<text class="m" x="24" y="38">&gt; MOST CONTRIBUTED TOPICS</text>']
+    for i, (topic, share) in enumerate(shares.items()):
+        x, y = pt(i, R)
+        body.append(f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{K["acc"]}" stroke-width="2"/>')
+    corners = [pt(i, R * share / top) for i, share in enumerate(shares.values())]
+    body.append('<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in corners)
+                + f'" fill="{K["acc"]}" fill-opacity=".35" stroke="{K["acc"]}" stroke-width="2" stroke-linejoin="round"/>')
+    for i, ((topic, share), (x, y)) in enumerate(zip(shares.items(), corners)):
+        body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{K["ground"]}" stroke="{colours.get(topic, K["acc"])}" stroke-width="2.5"/>')
+        lx, ly = pt(i, R + 34)
+        c, sn = math.cos(ang(i)), math.sin(ang(i))
+        anchor = "middle" if abs(c) < 0.2 else ("start" if c > 0 else "end")
+        dy = -22 if sn < -0.8 else (14 if sn > 0.8 else -4)
+        pct = round(100 * share / sum(shares.values())) if sum(shares.values()) else 0
+        body.append(f'<text class="p" x="{lx:.1f}" y="{ly + dy:.1f}" text-anchor="{anchor}">{pct}%</text>'
+                    f'<text class="t" x="{lx:.1f}" y="{ly + dy + 20:.1f}" text-anchor="{anchor}">{esc(topic)}</text>')
+    style = (f".m{{font:11px {MONO};fill:{K['muted']};letter-spacing:.12em}} .p{{font:500 15px {MONO};fill:{K['body']}}}"
+             f" .t{{font:600 16px {MONO};fill:{K['ink']}}}")
+    label = "Most contributed topics: " + ", ".join(
+        f"{t} {round(100 * v / (sum(shares.values()) or 1))}%" for t, v in shares.items())
+    return svg(W, H, label, style, "".join(body))
+
+
+def read_posts(path):
+    """Contributions GitHub can't see, from a hand-kept JSON list; a bad entry fails loudly rather than vanish."""
+    if not os.path.exists(path):
+        return []
+    posts = json.load(open(path, encoding="utf-8"))
+    for n, p in enumerate(posts):
+        if not isinstance(p, dict) or set(p) != {"date", "topic", "title", "url"}:
+            sys.exit(f"{os.path.basename(path)}[{n}]: needs exactly date, topic, title, url")
+        try:
+            dt.date.fromisoformat(p["date"])
+        except ValueError:
+            sys.exit(f"{os.path.basename(path)}[{n}]: date {p['date']!r} isn't YYYY-MM-DD")
+    return sorted(posts, key=lambda p: p["date"], reverse=True)
+
+
+def quarter_svg(kicker, qlabel, span):
+    """A divider between quarters, in the header's quarter style: kicker, big quarter, date span."""
+    W, H, X0 = 1100, 110, 24
+    bar, bar_css = barcode(X0, W - 24, 18, f"{kicker}|{qlabel}", "q")
+    body = (
+        bar
+        + f'<text class="m" x="{X0}" y="58">&gt; {esc(kicker)}</text>'
+        + f'<text class="q" x="{X0}" y="92">{esc(qlabel)}</text>'
+        + f'<text class="s" x="{W - 24}" y="92">{esc(span)}</text>'
+    )
+    style = (
+        f".m{{font:11px {MONO};fill:{K['muted']};letter-spacing:.12em}} .q{{font:600 30px {MONO};fill:{K['ink']}}}"
+        f" .s{{font:14px {MONO};fill:{K['acc']};letter-spacing:.12em;text-anchor:end}}" + GLITCH_CSS + bar_css
+    )
+    return svg(W, H, f"{kicker.title()}: {qlabel}", style, body)
+
+
 # ---------- markdown ----------
 def md_title(t):
     return (
@@ -638,8 +705,12 @@ def main():
         )
     recent, quarters = cfg.get("recent", 3), cfg.get("quarters", 4)
     sections = cfg["sections"]  # {section: {short name: owner/repo}}
+    security = re.compile(cfg["security"], re.I) if cfg.get("security") else None
+    external = read_posts(os.path.join(ROOT, cfg.get("posts", "posts.json")))
+    topics = list(sections) + (["Security"] if security else [])
+    topics += [t for t in dict.fromkeys(e["topic"] for e in external) if t not in topics]
     colours = {
-        s: SECTION_COLOURS[i % len(SECTION_COLOURS)] for i, s in enumerate(sections)
+        s: SECTION_COLOURS[i % len(SECTION_COLOURS)] for i, s in enumerate(topics)
     }
     section_of = {
         repo.lower(): s for s, repos in sections.items() for repo in repos.values()
@@ -650,10 +721,14 @@ def main():
         for name, repo in repos.items()
     }
     all_repos = [r for repos in sections.values() for r in repos.values()]
+    # the repos listed under a topic: its own, every repo for Security, none for an external-only topic
+    repos_of = lambda t: sections.get(t) or ({n: r for rs in sections.values() for n, r in rs.items()} if t == "Security" else {})
     repo_q = " ".join(f"repo:{r}" for r in all_repos)
     base = f"is:pr author:{user} {repo_q}"
 
     def sec_of(it):
+        if security and security.search(it["title"]):
+            return "Security"
         repo = repo_of(it).lower()
         if (
             repo not in section_of
@@ -688,12 +763,12 @@ def main():
     weeks = [[] for _ in starts]
     for it in merged:
         weeks[block(dt.date.fromisoformat(it["_merged"][:10]))].append(sec_of(it))
-    order = list(sections)
+    order = topics
     for w in weeks:
         w.sort(key=order.index)
     pend_secs = sorted(map(sec_of, pending), key=order.index)
 
-    past = []
+    past, prev_items = [], None
     s = qs
     for _ in range(quarters - 1):
         ps, pe, pl = prev_quarter(s)
@@ -701,9 +776,15 @@ def main():
         if pe < since:
             break
         clipped, ps = since > ps, max(ps, since)
-        counts = {sec: 0 for sec in sections}
-        for it in search_merged(base, ps, pe):
+        counts = {sec: 0 for sec in topics}
+        items = search_merged(base, ps, pe)
+        if prev_items is None:  # the quarter just before this one is listed in full below it
+            prev_items = (pl, ps, pe, items)
+        for it in items:
             counts[sec_of(it)] += 1
+        for e in external:
+            if str(ps) <= e["date"] <= str(pe):
+                counts[e["topic"]] += 1
         past.append(
             (
                 pl + (f" <sub>from {short_date(str(ps))}</sub>" if clipped else ""),
@@ -740,61 +821,95 @@ def main():
         f'<img src="{header}" alt="“The fork ith alwayth thix monthth away. Commeths are not.” — Mike Tython, probably. {qlabel}: {len(merged)} merged PRs" width="100%">',
         "",
     ]
-    for n, (sec, repos) in enumerate(sections.items(), 1):
-        sec_merged = [it for it in merged if sec_of(it) == sec]
-        sec_open = [it for it in pending if sec_of(it) == sec]
-        if not sec_merged and not sec_open:
-            continue
-        slug = "h-" + "".join(ch for ch in sec.lower() if ch.isalnum()) + ".svg"
-        src = write(slug, heading_svg(sec, len(sec_merged), n, colours[sec]))
-        md += [
-            f'<img src="{src}" alt="{sec} · {len(sec_merged)} merged" width="100%">',
-            "",
-        ]
-        for name, repo in repos.items():
-            rows = [it for it in sec_merged if repo_of(it).lower() == repo.lower()]
-            if not rows:
+    def render(items, open_items, lo, hi, prefix):
+        """The topic sections for [lo, hi]: merged PRs by repo (newest first, `recent` per repo),
+        then posts, then open PRs. ◆ merged · ✎ post · ○ open."""
+        out = []
+        for it in items:
+            it.setdefault("_merged", it["pull_request"]["merged_at"])
+        items = sorted(items, key=lambda it: it["_merged"], reverse=True)
+        for n, sec in enumerate(topics, 1):
+            sec_merged = [it for it in items if sec_of(it) == sec]
+            sec_open = [it for it in open_items if sec_of(it) == sec]
+            sec_ext = [e for e in external if e["topic"] == sec and str(lo) <= e["date"] <= str(hi)]
+            if not sec_merged and not sec_open and not sec_ext:
                 continue
-            owner = repo.split("/")[0]
-            md.append(
-                f'<img src="https://github.com/{owner}.png" width="16"> **[{name}](https://github.com/{repo})** · {len(rows)}'
+            slug = prefix + "h-" + "".join(ch for ch in sec.lower() if ch.isalnum()) + ".svg"
+            count = len(sec_merged) + len(sec_ext)
+            src = write(slug, heading_svg(sec, count, n, colours[sec]))
+            gem = write(  # the merged-row marker, in the topic's colour, so rows tie back to the chain and radar
+                "d-" + slug[len(prefix) + 2:],
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">'
+                f'<path d="M6 0.5 11.5 6 6 11.5 0.5 6Z" fill="{colours[sec]}"/></svg>',
             )
-            lines = [
-                f"> [{md_title(it['title'])}]({it['html_url']}) <sub>{short_date(it['_merged'])}</sub>"
-                for it in rows[:recent]
-            ]
-            if len(rows) > recent:
-                more = search_url(
-                    f"is:pr is:merged author:{user} repo:{repo} merged:{a}..{qe}"
-                )
-                lines.append(
-                    f"> <sub>[+{len(rows) - recent} more this quarter →]({more})</sub>"
-                )
-            md += ["<br>\n".join(lines), ""]
-        if sec_open:
-            md += ["<sub>**Mempool (open PRs)**</sub>", ""]
-            lines = []
-            for it in sec_open:
-                age = (today - dt.date.fromisoformat(it["created_at"][:10])).days
-                lines.append(
-                    f"> ○ [{md_title(it['title'])}]({it['html_url']}) <sub>{short_of[repo_of(it).lower()]} · open {age}d</sub>"
-                )
-            md += ["<br>\n".join(lines), ""]
+            dot = f'<img src="{gem}" width="10" alt="merged">'
+            pr = lambda it: it["html_url"].rsplit("/", 1)[1]
+            out += [f'<img src="{src}" alt="{sec} · {count}" width="100%">', ""]
+            for name, repo in repos_of(sec).items():
+                mine = [it for it in sec_merged if repo_of(it).lower() == repo.lower()]
+                if not mine:
+                    continue
+                lines = [f'<img src="https://github.com/{repo.split("/")[0]}.png" width="16"> '
+                         f'**[{name}](https://github.com/{repo})** <sub>· {len(mine)}</sub>']
+                lines += [f"&emsp;{dot}&ensp;[{md_title(it['title'])}]({it['html_url']}) <sub>#{pr(it)} · {short_date(it['_merged'])}</sub>"
+                          for it in mine[:recent]]
+                if len(mine) > recent:
+                    more = search_url(f"is:pr is:merged author:{user} repo:{repo} merged:{lo}..{hi}")
+                    lines.append(f"&emsp;<sub>[+{len(mine) - recent} more in {name} →]({more})</sub>")
+                out += ["<br>\n".join(lines), ""]
+            if sec_ext:
+                lines = [f"✎ **Posts** <sub>· {len(sec_ext)}</sub>"]
+                lines += [f"&emsp;✎&ensp;[{md_title(e['title'])}]({e['url']}) <sub>{short_date(e['date'])}</sub>" for e in sec_ext]
+                out += ["<br>\n".join(lines), ""]
+            if sec_open:
+                lines = [f"○ **Mempool** <sub>· {len(sec_open)} open</sub>"]
+                for it in sec_open:
+                    age = (today - dt.date.fromisoformat(it["created_at"][:10])).days
+                    lines.append(f"&emsp;○&ensp;[{md_title(it['title'])}]({it['html_url']}) "
+                                 f"<sub>{short_of[repo_of(it).lower()]} #{pr(it)} · open {age}d</sub>")
+                out += ["<br>\n".join(lines), ""]
+        return out
+
+    # most contributed topics over the quarters shown (within since), external entries included
+    window = {t: 0 for t in topics}
+    for it in merged:
+        window[sec_of(it)] += 1
+    for e in external:
+        if str(a) <= e["date"] <= str(qe):
+            window[e["topic"]] += 1
+    for *_, counts in past:
+        for t, c in counts.items():
+            window[t] += c
+    shares = {t: c for t, c in window.items() if c}
+    if len(shares) >= 2:  # one topic alone is a dot, not a shape
+        src = write("topics.svg", radar_svg(shares, colours))
+        md += [f'<img src="{src}" alt="Most contributed topics" width="100%">', ""]
+
+    md += render(merged, pending, a, qe, "")
+    if prev_items:  # keeps the page full right after a quarter turns; none before since
+        pl, ps, pe, items = prev_items
+        body = render(items, [], ps, pe, "p-")
+        if body:
+            q = pl.split(" <sub>")[0]
+            src = write("q-prev.svg", quarter_svg("PREVIOUS QUARTER", q, f"{ps:%b %d} — {pe:%b %d}".upper()))
+            md += ["&nbsp;", "", f'<img src="{src}" alt="Previous quarter: {q}" width="100%">', ""] + body
 
     if past:
         src = write(
-            "h-past.svg", heading_svg("Past quarters", None, len(sections) + 1, None)
+            "h-past.svg", heading_svg("Past quarters", None, len(topics) + 2, None)
         )
         md += [
+            "&nbsp;",
+            "",
             f'<img src="{src}" alt="Past quarters" width="100%">',
             "",
-            "| Quarter | " + " | ".join(sections) + " | Total |",
-            "|---|" + "--:|" * (len(sections) + 1),
+            "| Quarter | " + " | ".join(topics) + " | Total |",
+            "|---|" + "--:|" * (len(topics) + 1),
         ]
         for pl, ps, pe, counts in past:
             link = search_url(f"{base} is:merged merged:{ps}..{pe}")
             cells = " | ".join(
-                str(counts[sec]) if counts[sec] else "–" for sec in sections
+                str(counts[sec]) if counts[sec] else "–" for sec in topics
             )
             md.append(f"| [**{pl}**]({link}) | {cells} | **{sum(counts.values())}** |")
         md.append("")
@@ -803,7 +918,7 @@ def main():
         "",
         f"**[All contributions →]({search_url(base + ' is:merged')})**",  # all time, ignores since
         "",
-        f"<sub>Updated {today} · counts merged PRs only</sub>",
+        f"<sub>Updated {today} · counts merged PRs" + (" and posts" if external else " only") + " · ◆ merged ✎ post ○ open</sub>",
         "",
         "</div>",
     ]
