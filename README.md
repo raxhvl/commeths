@@ -1,7 +1,7 @@
 <!-- commeths:start -->
-<img src="assets/header.svg?v=fe88a115" alt="“The fork ith alwayth thix monthth away. Commeths are not.” — Mike Tython, probably. 2026 Q4: 13 merged PRs" width="100%">
+<img src="assets/header.svg?v=d72c2f94" alt="“The fork ith alwayth thix monthth away. Commeths are not.” — Mike Tython, probably. 2026 Q4: 14 merged PRs" width="100%">
 
-<img src="assets/topics.svg?v=26c2d252" alt="Most contributed topics" width="100%">
+<img src="assets/topics.svg?v=6ff8bf89" alt="Most contributed topics" width="100%">
 
 <img src="assets/h-spec.svg?v=b9cc5d25" alt="Spec · 3" width="100%">
 
@@ -25,19 +25,22 @@
 <img src="https://github.com/ethereum.png" width="16"> **[Hive](https://github.com/ethereum/hive)** <sub>· 1</sub><br>
 &emsp;<img src="assets/d-testing.svg?v=b2a29c4e" width="10" alt="merged">&ensp;[✨ feat(clients/etherex): Local dockerfile](https://github.com/ethereum/hive/pull/1657) <sub>#1657 · Nov 4</sub>
 
-<img src="assets/h-security.svg?v=7ecf1724" alt="Security · 1" width="100%">
+<img src="assets/h-security.svg?v=ca96970e" alt="Security · 2" width="100%">
 
 <img src="https://github.com/ethereum.png" width="16"> **[Consensus Specs](https://github.com/ethereum/consensus-specs)** <sub>· 1</sub><br>
 &emsp;<img src="assets/d-security.svg?v=e6ad071f" width="10" alt="merged">&ensp;[Fix test to catch an inactive builder](https://github.com/ethereum/consensus-specs/pull/5839) <sub>#5839 · Nov 20</sub>
 
+<img src="https://github.com/ethereum.png" width="16"> **[Execution Tests](https://github.com/ethereum/execution-specs)** <sub>· 1</sub><br>
+&emsp;<img src="assets/d-security.svg?v=e6ad071f" width="10" alt="merged">&ensp;[fix(tests): EIP-7778 transaction admission check](https://github.com/ethereum/execution-specs/pull/4142) <sub>#4142 · Dec 16</sub>
+
 ○ **Mempool** <sub>· 1 open</sub><br>
-&emsp;○&ensp;[🐞 fix(tests): EIP-7768 transaction admission check](https://github.com/ethereum/execution-specs/pull/4142) <sub>Execution Tests #4142 · open 6d</sub>
+&emsp;○&ensp;[🐞 fix(tests): EIP-7778 block header gas](https://github.com/ethereum/execution-specs/pull/4221) <sub>Execution Tests #4221 · open 2d</sub>
 
 <div align="center">
 
 **[All contributions →](https://github.com/search?q=is%3Apr+author%3Araxhvl+repo%3Aethereum%2Fconsensus-specs+repo%3Aethereum%2FEIPs+repo%3Aethereum%2Fexecution-apis+repo%3Aethereum%2Fexecution-specs+repo%3Aethereum%2Fhive+repo%3Aethereum%2Fgo-ethereum+repo%3ANethermindEth%2Fnethermind+repo%3Ahyperledger%2Fbesu+repo%3Aerigontech%2Ferigon+repo%3Aparadigmxyz%2Freth+is%3Amerged&type=pullrequests)**
 
-<sub>Updated 2026-12-14 · counts merged PRs only · ◆ merged ✎ post ○ open</sub>
+<sub>Updated 2026-12-21 · counts merged PRs only · ◆ merged ✎ post ○ open</sub>
 
 </div>
 <!-- commeths:end -->
