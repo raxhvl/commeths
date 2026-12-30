@@ -1,11 +1,13 @@
 <!-- commeths:start -->
-<img src="assets/header.svg?v=f603a145" alt="“The fork ith alwayth thix monthth away. Commeths are not.” — Mike Tython, probably. 2026 Q4: 16 merged PRs" width="100%">
+<img src="assets/header.svg?v=35659951" alt="“The fork ith alwayth thix monthth away. Commeths are not.” — Mike Tython, probably. 2026 Q4: 18 merged PRs" width="100%">
 
-<img src="assets/topics.svg?v=552f314f" alt="Most contributed topics" width="100%">
+<img src="assets/topics.svg?v=47dbf6c0" alt="Most contributed topics" width="100%">
 
-<img src="assets/h-spec.svg?v=7e71b187" alt="Spec · 4" width="100%">
+<img src="assets/h-spec.svg?v=890f18bb" alt="Spec · 6" width="100%">
 
-<img src="https://github.com/ethereum.png" width="16"> **[Consensus Specs](https://github.com/ethereum/consensus-specs)** <sub>· 1</sub><br>
+<img src="https://github.com/ethereum.png" width="16"> **[Consensus Specs](https://github.com/ethereum/consensus-specs)** <sub>· 3</sub><br>
+&emsp;<img src="assets/d-spec.svg?v=f3506a79" width="10" alt="merged">&ensp;[Add an Izar test for a validator withdrawable at the fork](https://github.com/ethereum/consensus-specs/pull/6129) <sub>#6129 · Dec 30</sub><br>
+&emsp;<img src="assets/d-spec.svg?v=f3506a79" width="10" alt="merged">&ensp;[Add an Izar test for sweep below effective balance](https://github.com/ethereum/consensus-specs/pull/6124) <sub>#6124 · Dec 29</sub><br>
 &emsp;<img src="assets/d-spec.svg?v=f3506a79" width="10" alt="merged">&ensp;[Add EIP-8560 test for block import at activation boundary](https://github.com/ethereum/consensus-specs/pull/6090) <sub>#6090 · Dec 24</sub>
 
 <img src="https://github.com/ethereum.png" width="16"> **[EIPs](https://github.com/ethereum/EIPs)** <sub>· 2</sub><br>
@@ -16,8 +18,8 @@
 &emsp;<img src="assets/d-spec.svg?v=f3506a79" width="10" alt="merged">&ensp;[✨ feat(engine): Simplify inclusion list type](https://github.com/ethereum/execution-apis/pull/956) <sub>#956 · Nov 9</sub>
 
 ○ **Mempool** <sub>· 2 open</sub><br>
-&emsp;○&ensp;[🧹 chore: sweep threshold request type](https://github.com/ethereum/EIPs/pull/13021) <sub>EIPs #13021 · open 5d</sub><br>
-&emsp;○&ensp;[Test(Gloas): Gossip rejects invalid attestations](https://github.com/ethereum/consensus-specs/pull/6058) <sub>Consensus Specs #6058 · open 6d</sub>
+&emsp;○&ensp;[🧹 chore: sweep threshold request type](https://github.com/ethereum/EIPs/pull/13021) <sub>EIPs #13021 · open 7d</sub><br>
+&emsp;○&ensp;[Test(Gloas): Gossip rejects invalid attestations](https://github.com/ethereum/consensus-specs/pull/6058) <sub>Consensus Specs #6058 · open 8d</sub>
 
 <img src="assets/h-testing.svg?v=25349e12" alt="Testing · 9" width="100%">
 
@@ -32,8 +34,10 @@
 <img src="https://github.com/ethereum.png" width="16"> **[Hive](https://github.com/ethereum/hive)** <sub>· 1</sub><br>
 &emsp;<img src="assets/d-testing.svg?v=b2a29c4e" width="10" alt="merged">&ensp;[✨ feat(clients/etherex): Local dockerfile](https://github.com/ethereum/hive/pull/1657) <sub>#1657 · Nov 4</sub>
 
-○ **Mempool** <sub>· 1 open</sub><br>
-&emsp;○&ensp;[✨ feat(consume): A compact summary of results](https://github.com/ethereum/execution-specs/pull/4268) <sub>Execution Tests #4268 · open 4d</sub>
+○ **Mempool** <sub>· 3 open</sub><br>
+&emsp;○&ensp;[✨ feat(spec,tests): Keep transaction sender after SELFDESTRUCT](https://github.com/ethereum/execution-specs/pull/4282) <sub>Execution Tests #4282 · open 0d</sub><br>
+&emsp;○&ensp;[🧪 test: Defer BAL edge case for system contracts to a later fork](https://github.com/ethereum/execution-specs/pull/4275) <sub>Execution Tests #4275 · open 2d</sub><br>
+&emsp;○&ensp;[✨ feat(consume): A compact summary of results](https://github.com/ethereum/execution-specs/pull/4268) <sub>Execution Tests #4268 · open 6d</sub>
 
 <img src="assets/h-security.svg?v=d113881d" alt="Security · 3" width="100%">
 
@@ -48,7 +52,7 @@
 
 **[All contributions →](https://github.com/search?q=is%3Apr+author%3Araxhvl+repo%3Aethereum%2Fconsensus-specs+repo%3Aethereum%2FEIPs+repo%3Aethereum%2Fexecution-apis+repo%3Aethereum%2Fexecution-specs+repo%3Aethereum%2Fhive+repo%3Aethereum%2Fgo-ethereum+repo%3ANethermindEth%2Fnethermind+repo%3Ahyperledger%2Fbesu+repo%3Aerigontech%2Ferigon+repo%3Aparadigmxyz%2Freth+is%3Amerged&type=pullrequests)**
 
-<sub>Updated 2026-12-28 · counts merged PRs only · ◆ merged ✎ post ○ open</sub>
+<sub>Updated 2026-12-30 · counts merged PRs only · ◆ merged ✎ post ○ open</sub>
 
 </div>
 <!-- commeths:end -->
